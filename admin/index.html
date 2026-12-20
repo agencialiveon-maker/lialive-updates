@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lia Live — Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 600px at 80% -10%,#5b1a6e,#1c0730 60%);color:#fff;min-height:100vh}
+a{color:#ffd166}button{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:700;background:linear-gradient(90deg,#e91e63,#ff9800);color:#fff}
+button.sec{background:#2a2a3e}button:disabled{opacity:.45;cursor:wait}
+input,textarea,select{width:100%;padding:11px;border-radius:10px;border:1px solid #c9962e;background:#fff6e0;color:#2a1248;font-size:15px}
+label{font-size:13px;color:#ffcd5c;font-weight:700;display:block;margin:12px 0 4px}
+.card{background:rgba(30,10,48,.92);border:1px solid #ffcd5c;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.wrap{max-width:980px;margin:auto;padding:16px}
+h1{font-family:Georgia,serif;color:#ffcd5c;margin:8px 0}h2{color:#ffcd5c;margin:0 0 8px}
+.mut{color:#e8cde4;font-size:14px}.ok{color:#2ecc71}.err{color:#ff6b6b}.warn{color:#ffd166}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}nav button{background:#2a1248;border:1px solid #c9962e}
+nav button.on{background:linear-gradient(90deg,#e91e63,#ff9800)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #4a2a6e;text-align:left}
+.hidden{display:none}.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:#2a1248;border:1px solid #c9962e;font-size:12px}
+.switch{display:flex;align-items:center;gap:10px}.switch input{width:auto;transform:scale(1.5)}
+#login{max-width:430px;margin:8vh auto}
+</style></head><body>
+<div class="wrap">
+<div id="login" class="card">
+<h1>👑 Lia Live</h1><p class="mut">Painel administrativo pelo link. Entre com a mesma conta administradora do APK Admin.</p>
+<label>E-mail</label><input id="email" type="email" autocomplete="username">
+<label>Senha</label><input id="pass" type="password" autocomplete="current-password">
+<p><button id="btnLogin" style="width:100%">Entrar</button></p>
+<p id="loginMsg" class="mut"></p>
+<p class="mut">O APK Admin continua funcionando junto, no mesmo servidor.</p>
+</div>
+
+<div id="app" class="hidden">
+<div class="row"><div><h1>👑 Lia Live — Admin</h1><span class="pill" id="who"></span></div>
+<div style="flex:0"><button class="sec" id="btnOut">Sair</button></div></div>
+<nav id="nav"></nav>
+<div id="sec-dashboard" class="secpage card"><h2>📊 Dashboard</h2><div class="grid" id="dash"></div><p class="mut" id="dashMsg"></p></div>
+
+<div id="sec-atualizacao" class="secpage card hidden"><h2>🔄 Atualização</h2>
+<p class="mut">Links e códigos que o app lê para mostrar “Atualização disponível”.</p>
+<div class="row"><div><label>Usuário — código</label><input id="upUserCode" type="number"></div>
+<div><label>Usuário — versão</label><input id="upUserName"></div></div>
+<label>Usuário — link APK</label><input id="upUserUrl">
+<div class="row"><div><label>Admin — código</label><input id="upAdminCode" type="number"></div>
+<div><label>Admin — versão</label><input id="upAdminName"></div></div>
+<label>Admin — link APK</label><input id="upAdminUrl">
+<label>Notas</label><input id="upNotes">
+<p><button id="btnUpdate">💾 Salvar atualização</button></p><p id="upMsg" class="mut"></p></div>
+
+<div id="sec-multiplicacao" class="secpage card hidden"><h2>🍀💰 Multiplicação luxo — porcentagens</h2>
+<p class="mut">Só as voltas da multiplicação nova. Cada chance de 0 a 100%, independente.</p>
+<div class="grid" id="multGrid"></div>
+<p><button id="btnMult">💾 Salvar porcentagens</button></p><p id="multMsg" class="mut"></p></div>
+
+<div id="sec-usuarios" class="secpage card hidden"><h2>👥 Usuários e cristais</h2>
+<div class="row"><div><label>Buscar nome, @ ou Lia ID</label><input id="uSearch"></div>
+<div style="flex:0"><button id="btnUsers">Buscar</button></div></div>
+<div id="uList"></div>
+<div id="uEdit" class="hidden"><h3 id="uName"></h3>
+<div class="row"><div><label>Operação</label><select id="uMode"><option value="set">Definir saldo</option><option value="add">Adicionar</option><option value="remove">Remover</option></select></div>
+<div><label>Quantidade de cristais 💎</label><input id="uAmount" type="number" min="0"></div>
+<div><label>Motivo</label><input id="uReason"></div></div>
+<p><button id="btnCrystal">💎 Aplicar cristais</button></p></div>
+<p id="uMsg" class="mut"></p><h3>Histórico de ajustes</h3><div id="uHist"></div></div>
+
+<div id="sec-pix" class="secpage card hidden"><h2>💳 Pix — pacotes de moedas</h2>
+<div id="pixList"></div><p id="pixMsg" class="mut"></p></div>
+
+<div id="sec-links" class="secpage card hidden"><h2>👑🔗 Links no bate-papo</h2>
+<div class="switch"><input type="checkbox" id="lkOn"><b>Liberar envio de links na sala</b></div>
+<label>Texto quando bloqueado</label><input id="lkBloq">
+<label>Texto ao tocar</label><input id="lkToque">
+<label>Aviso antes de abrir</label><input id="lkAviso">
+<label>Pílula quando liberado</label><input id="lkLib">
+<p><button id="btnLinks">💾 Salvar links</button></p><p id="lkMsg" class="mut"></p></div>
+
+<div id="sec-configs" class="secpage card hidden"><h2>🎨 Configurações do servidor</h2>
+<p class="mut">Slugs gravados no servidor (mesmos do APK Admin). Editar JSON com cuidado — salvar lê de volta e confirma.</p>
+<label>Slug</label><select id="cfgSlug"></select>
+<label>Conteúdo (JSON)</label><textarea id="cfgBody" rows="14"></textarea>
+<p><button id="btnCfgLoad" class="sec">Carregar</button> <button id="btnCfgSave">💾 Salvar</button></p>
+<p id="cfgMsg" class="mut"></p></div>
+</div></div>
+<script>
+const SB='https://gvyajxuyzjrbfdtmdhjw.supabase.co';
+const KEY='sb_publishable_boZ1A7BTi5HsKtz82iJKiA_19YfSMd1';
+let S=null;try{S=JSON.parse(localStorage.getItem('lia_admin_session')||'null')}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,opt={}){
+  const h={apikey:KEY,'Content-Type':'application/json',...(opt.headers||{})};
+  if(S&&S.access_token)h.Authorization='Bearer '+S.access_token;
+  const r=await fetch(SB+path,{...opt,headers:h});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){j=t}
+  if(!r.ok)throw new Error((j&&(j.message||j.msg||j.error_description||j.hint))||('HTTP '+r.status));
+  return {j,headers:r.headers};
+}
+const rest=(m,p,b)=>api('/rest/v1/'+p,{method:m,body:b?JSON.stringify(b):undefined,
+  headers:{Prefer:m==='GET'?'':'return=representation'}}).then(x=>x.j);
+const rpc=(n,b)=>api('/rest/v1/rpc/'+n,{method:'POST',body:JSON.stringify(b||{})}).then(x=>x.j);
+async function slugGet(slug){
+  const rows=await rest('GET','announcements?select=body&slug=eq.'+slug+'&limit=1');
+  if(!rows||!rows.length)return {};
+  let b=rows[0].body; if(typeof b==='string'){try{b=JSON.parse(b)}catch(e){return{}}}
+  return b||{};
+}
+async function slugSave(slug,obj){
+  await api('/rest/v1/announcements?on_conflict=slug',{method:'POST',
+    headers:{Prefer:'resolution=merge-duplicates,return=representation'},
+    body:JSON.stringify({slug,title:slug,body:JSON.stringify(obj),active:true})});
+  return slugGet(slug);
+}
+async function login(){
+  $('loginMsg').textContent='Entrando…';
+  try{
+    const {j}=await api('/auth/v1/token?grant_type=password',{method:'POST',
+      body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
+    S=j;localStorage.setItem('lia_admin_session',JSON.stringify(S));
+    await enter();
+  }catch(e){$('loginMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}
+}
+async function enter(){
+  const adm=await rpc('lia_is_admin',{});
+  if(adm!==true){$('loginMsg').innerHTML='<span class="err">❌ Esta conta não é administradora.</span>';S=null;localStorage.removeItem('lia_admin_session');return}
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  $('who').textContent=(S.user&&S.user.email)||'admin';
+  buildNav();show('dashboard');loadAll();
+}
+const PAGES=[['dashboard','📊 Dashboard'],['atualizacao','🔄 Atualização'],['multiplicacao','🍀 Multiplicação'],
+['usuarios','👥 Usuários/Cristais'],['pix','💳 Pix'],['links','🔗 Links'],['configs','🎨 Configurações']];
+function buildNav(){$('nav').innerHTML=PAGES.map(p=>`<button data-p="${p[0]}">${p[1]}</button>`).join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.p))}
+function show(p){document.querySelectorAll('.secpage').forEach(e=>e.classList.add('hidden'));
+ $('sec-'+p).classList.remove('hidden');
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p))}
+async function loadAll(){loadDash();loadUpdate();loadMult();loadUsers('');loadPix();loadLinks();initCfg()}
+async function count(table){try{const {headers}=await api('/rest/v1/'+table+'?select=id&limit=1',
+ {headers:{Prefer:'count=exact'}});const c=headers.get('content-range');return c?c.split('/')[1]:'?'}catch(e){return '?'}}
+async function loadDash(){
+  const [u,pix]=await Promise.all([count('profiles'),count('pix_orders')]);
+  const up=await slugGet('app_update').catch(()=>({}));
+  $('dash').innerHTML=[['Usuários',u],['Pedidos Pix',pix],
+   ['Usuário publicado',up.user?up.user.version_name+' ('+up.user.version_code+')':'—'],
+   ['Admin publicado',up.admin?up.admin.version_name+' ('+up.admin.version_code+')':'—']]
+   .map(x=>`<div class="card" style="margin:0"><div class="mut">${x[0]}</div><b style="font-size:22px">${esc(x[1])}</b></div>`).join('');
+  $('dashMsg').textContent='Mesmo servidor do APK Admin: salvar aqui aparece no app e no APK.';
+}
+let upCfg={};
+async function loadUpdate(){try{upCfg=await slugGet('app_update');
+ const u=upCfg.user||{},a=upCfg.admin||{};
+ $('upUserCode').value=u.version_code||'';$('upUserName').value=u.version_name||'';$('upUserUrl').value=u.url||'';
+ $('upAdminCode').value=a.version_code||'';$('upAdminName').value=a.version_name||'';$('upAdminUrl').value=a.url||'';
+ $('upNotes').value=u.notes||a.notes||'';
+ $('upMsg').innerHTML='<span class="ok">✅ Carregado do servidor.</span>';
+}catch(e){$('upMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}}
+$('btnUpdate').onclick=async()=>{try{
+ const o={...upCfg,
+  user:{...(upCfg.user||{}),version_code:+$('upUserCode').value,version_name:$('upUserName').value.trim(),url:$('upUserUrl').value.trim(),notes:$('upNotes').value.trim(),mandatory:false},
+  admin:{...(upCfg.admin||{}),version_code:+$('upAdminCode').value,version_name:$('upAdminName').value.trim(),url:$('upAdminUrl').value.trim(),notes:$('upNotes').value.trim(),mandatory:false}};
+ const back=await slugSave('app_update',o);upCfg=back;
+ $('upMsg').innerHTML='<span class="ok">✅ Salvo e conferido: usuário '+esc(back.user.version_code)+', admin '+esc(back.admin.version_code)+'.</span>';
+ loadDash();
+}catch(e){$('upMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+const MULTS=[1,2,5,7,10,50,100,500];
+async function loadMult(){
+ $('multGrid').innerHTML=MULTS.map(m=>`<div><label>x${m} (%)</label><input id="mult${m}" type="number" step="0.1" min="0" max="100"></div>`).join('');
+ try{const rows=await rest('GET','luck_config?select=*&category=eq.sorte&order=multiplier.asc');
+  rows.forEach(r=>{const e=$('mult'+r.multiplier);if(e)e.value=r.chance_percent});
+  $('multMsg').innerHTML='<span class="ok">✅ Porcentagens carregadas.</span>';
+ }catch(e){$('multMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}
+}
+$('btnMult').onclick=async()=>{try{
+ const rows=await rest('GET','luck_config?select=*&category=eq.sorte');
+ const ex=new Set(rows.map(r=>r.multiplier));
+ for(const m of MULTS){const v=parseFloat(String($('mult'+m).value).replace(',','.'))||0;
+  if(v<0||v>100)throw new Error('x'+m+': chance de 0 a 100%.');
+  if(ex.has(m))await rest('PATCH','luck_config?category=eq.sorte&multiplier=eq.'+m,{chance_percent:v});
+  else await rest('POST','luck_config',{category:'sorte',multiplier:m,chance_percent:v});}
+ $('multMsg').innerHTML='<span class="ok">✅ Voltas e chances salvas no servidor!</span>';loadMult();
+}catch(e){$('multMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+let selUser=null;
+async function loadUsers(q){try{
+ const rows=await rpc('lia_admin_crystal_balances',{p_search:q||'',p_limit:30});
+ const list=Array.isArray(rows)?rows:[];
+ $('uList').innerHTML=list.length?'<table><tr><th>Usuário</th><th>Lia ID</th><th>Coins</th><th>💎 Cristais</th><th></th></tr>'+
+  list.map((u,i)=>`<tr><td>${esc(u.display_name)}<br><span class="mut">@${esc(u.username)}</span></td><td>${esc(u.lia_id)}</td><td>${esc(u.coins)}</td><td>${esc(u.diamonds)}</td><td><button class="sec" data-u="${i}">Editar</button></td></tr>`).join('')+'</table>'
+  :'<p class="mut">Nenhum usuário encontrado.</p>';
+ document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{selUser=list[+b.dataset.u];
+  $('uEdit').classList.remove('hidden');
+  $('uName').textContent=selUser.display_name+' · Lia ID '+selUser.lia_id+' · 💎 '+selUser.diamonds;});
+ loadHist();
+}catch(e){$('uMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}}
+async function loadHist(){try{const rows=await rpc('lia_admin_crystal_adjustments',{p_limit:20});
+ const list=Array.isArray(rows)?rows:[];
+ $('uHist').innerHTML=list.length?'<table><tr><th>Quando</th><th>Usuário</th><th>Antes → depois</th><th>Motivo</th></tr>'+
+ list.map(a=>`<tr><td>${esc(String(a.created_at).slice(0,16).replace('T',' '))}</td><td>${esc(a.display_name)} (${esc(a.lia_id)})</td><td>${esc(a.balance_before)} → ${esc(a.balance_after)}</td><td>${esc(a.reason)}</td></tr>`).join('')+'</table>'
+ :'<p class="mut">Sem ajustes ainda.</p>';
+}catch(e){}}
+$('btnUsers').onclick=()=>loadUsers($('uSearch').value.trim());
+$('btnCrystal').onclick=async()=>{if(!selUser)return;try{
+ const amt=parseInt($('uAmount').value,10);if(!(amt>=0))throw new Error('Quantidade inválida.');
+ if(!confirm('Aplicar cristais em '+selUser.display_name+'?'))return;
+ const r=await rpc('lia_admin_crystal_adjust',{p_user_id:selUser.id,p_mode:$('uMode').value,
+  p_amount:amt,p_reason:$('uReason').value.trim(),
+  p_idempotency_key:'web-'+Date.now()+'-'+Math.random().toString(36).slice(2)});
+ const o=Array.isArray(r)?r[0]:r;
+ $('uMsg').innerHTML='<span class="ok">✅ Cristais: '+esc(o.balance_before)+' → '+esc(o.balance_after)+' 💎</span>';
+ loadUsers($('uSearch').value.trim());
+}catch(e){$('uMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+async function loadPix(){try{
+ const rows=await rest('GET','coin_packages?select=id,name,price_cents,coins,bonus_coins,sort_order,active&order=price_cents.asc');
+ $('pixList').innerHTML='<table><tr><th>Pacote</th><th>Preço R$</th><th>Moedas</th><th>Bônus</th><th>Ativo</th><th></th></tr>'+
+ rows.map(p=>`<tr><td>${esc(p.name||'')}</td>
+ <td><input id="px${p.id}" type="number" step="0.01" value="${(p.price_cents/100).toFixed(2)}"></td>
+ <td><input id="pc${p.id}" type="number" value="${p.coins}"></td>
+ <td><input id="pb${p.id}" type="number" value="${p.bonus_coins||0}"></td>
+ <td><input id="pa${p.id}" type="checkbox" ${p.active?'checked':''} style="width:auto;transform:scale(1.4)"></td>
+ <td><button class="sec" data-pix="${p.id}">Salvar</button></td></tr>`).join('')+'</table>';
+ document.querySelectorAll('[data-pix]').forEach(b=>b.onclick=async()=>{const id=b.dataset.pix;try{
+  await rest('PATCH','coin_packages?id=eq.'+id,{price_cents:Math.round(parseFloat($('px'+id).value)*100),
+   coins:+$('pc'+id).value,bonus_coins:+$('pb'+id).value,active:$('pa'+id).checked});
+  $('pixMsg').innerHTML='<span class="ok">✅ Pacote salvo e conferido.</span>';loadPix();
+ }catch(e){$('pixMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}});
+}catch(e){$('pixMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}}
+let lkCfg={};
+async function loadLinks(){try{lkCfg=await slugGet('links_chat_config');
+ $('lkOn').checked=lkCfg.liberado!==false;
+ $('lkBloq').value=lkCfg.texto_bloqueado||'Envio de links bloqueado pelo administrador';
+ $('lkToque').value=lkCfg.texto_toque||'Toque para abrir';
+ $('lkAviso').value=lkCfg.texto_aviso||'Você vai sair do Lia Live';
+ $('lkLib').value=lkCfg.texto_liberado||'✓ Links liberados';
+ $('lkMsg').innerHTML='<span class="ok">✅ Carregado. '+( $('lkOn').checked?'LIGADO':'DESLIGADO')+'</span>';
+}catch(e){$('lkMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}}
+$('btnLinks').onclick=async()=>{try{
+ const o={...lkCfg,liberado:$('lkOn').checked,texto_bloqueado:$('lkBloq').value.trim(),
+  texto_toque:$('lkToque').value.trim(),texto_aviso:$('lkAviso').value.trim(),texto_liberado:$('lkLib').value.trim()};
+ const back=await slugSave('links_chat_config',o);lkCfg=back;
+ $('lkMsg').innerHTML='<span class="ok">✅ Salvo e conferido no servidor: '+(back.liberado?'LIGADO (links liberados)':'DESLIGADO (links bloqueados)')+'</span>';
+}catch(e){$('lkMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+const SLUGS=['seja_vip_config','configuracoes_config','saldo_config','ranking_config','robos_ranking_config',
+'home_luxo_config','nav_icons_config','logo_config','badges_config','seals_config','lia_inspetora_config',
+'pix_config','layout_config','login_screen','games_config','for_you_config','demo_config','app_config'];
+function initCfg(){$('cfgSlug').innerHTML=SLUGS.map(s=>`<option>${s}</option>`).join('');loadCfg()}
+async function loadCfg(){try{const o=await slugGet($('cfgSlug').value);
+ $('cfgBody').value=JSON.stringify(o,null,2);
+ $('cfgMsg').innerHTML='<span class="ok">✅ Carregado do servidor.</span>';
+}catch(e){$('cfgMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}}
+$('btnCfgLoad').onclick=loadCfg;$('cfgSlug').onchange=loadCfg;
+$('btnCfgSave').onclick=async()=>{try{const o=JSON.parse($('cfgBody').value);
+ const back=await slugSave($('cfgSlug').value,o);
+ $('cfgBody').value=JSON.stringify(back,null,2);
+ $('cfgMsg').innerHTML='<span class="ok">✅ Salvo e conferido no servidor.</span>';
+}catch(e){$('cfgMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+$('btnLogin').onclick=login;
+$('pass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('btnOut').onclick=()=>{S=null;localStorage.removeItem('lia_admin_session');location.reload()};
+if(S&&S.access_token)enter().catch(()=>{S=null;localStorage.removeItem('lia_admin_session')});
+</script></body></html>
