@@ -76,6 +76,22 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
 <label>Pílula quando liberado</label><input id="lkLib">
 <p><button id="btnLinks">💾 Salvar links</button></p><p id="lkMsg" class="mut"></p></div>
 
+<div id="sec-saquefacial" class="secpage card hidden"><h2>💎🛡️ Saque facial — métodos aprovados</h2>
+<p class="mut">Modificar 1ª vez pede facial; método Pix aprova automaticamente no servidor. Uma facial por conta; mesma facial em segunda conta é bloqueada. Desvincular/trocar só aqui. Sem foto crua.</p>
+<h3>Provedor de prova de vida</h3>
+<div class="row"><div><label>Nome do provedor</label><input id="sfProvName"></div>
+<div><label>URL de verificação</label><input id="sfProvUrl"></div>
+<div><label>Chave do provedor (vazia mantém; nunca volta)</label><input id="sfProvKey" type="password"></div></div>
+<div class="switch"><input type="checkbox" id="sfGuided"><b>Liberar verificação guiada no aparelho</b></div>
+<div class="switch"><input type="checkbox" id="sfRequire"><b>Exigir provedor facial</b></div>
+<div class="switch"><input type="checkbox" id="sfExigir"><b>Exigir facial/método aprovado para sacar</b></div>
+<p><button id="btnSfProv">💾 Salvar provedor</button></p>
+<h3>Usuários · facial e método</h3>
+<div class="row"><div><label>Buscar nome, @ ou Lia ID</label><input id="sfSearch"></div>
+<div style="flex:0"><button id="btnSfSearch">Buscar</button></div></div>
+<div id="sfList"></div><p id="sfMsg" class="mut"></p>
+<h3>Histórico facial</h3><div id="sfHist"></div></div>
+
 <div id="sec-configs" class="secpage card hidden"><h2>🎨 Configurações do servidor</h2>
 <p class="mut">Slugs gravados no servidor (mesmos do APK Admin). Editar JSON com cuidado — salvar lê de volta e confirma.</p>
 <label>Slug</label><select id="cfgSlug"></select>
@@ -129,13 +145,13 @@ async function enter(){
   buildNav();show('dashboard');loadAll();
 }
 const PAGES=[['dashboard','📊 Dashboard'],['atualizacao','🔄 Atualização'],['multiplicacao','🍀 Multiplicação'],
-['usuarios','👥 Usuários/Cristais'],['pix','💳 Pix'],['links','🔗 Links'],['configs','🎨 Configurações']];
+['usuarios','👥 Usuários/Cristais'],['pix','💳 Pix'],['links','🔗 Links'],['saquefacial','💎 Saque facial'],['configs','🎨 Configurações']];
 function buildNav(){$('nav').innerHTML=PAGES.map(p=>`<button data-p="${p[0]}">${p[1]}</button>`).join('');
  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.p))}
 function show(p){document.querySelectorAll('.secpage').forEach(e=>e.classList.add('hidden'));
  $('sec-'+p).classList.remove('hidden');
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p))}
-async function loadAll(){loadDash();loadUpdate();loadMult();loadUsers('');loadPix();loadLinks();initCfg()}
+async function loadAll(){loadDash();loadUpdate();loadMult();loadUsers('');loadPix();loadLinks();loadSf();initCfg()}
 async function count(table){try{const {headers}=await api('/rest/v1/'+table+'?select=id&limit=1',
  {headers:{Prefer:'count=exact'}});const c=headers.get('content-range');return c?c.split('/')[1]:'?'}catch(e){return '?'}}
 async function loadDash(){
@@ -239,6 +255,55 @@ $('btnLinks').onclick=async()=>{try{
  const back=await slugSave('links_chat_config',o);lkCfg=back;
  $('lkMsg').innerHTML='<span class="ok">✅ Salvo e conferido no servidor: '+(back.liberado?'LIGADO (links liberados)':'DESLIGADO (links bloqueados)')+'</span>';
 }catch(e){$('lkMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+
+async function loadSf(){try{
+ const o=await rpc('lia_admin_facial_provider_status',{});
+ const p=Array.isArray(o)?o[0]:o;
+ $('sfProvName').value=p.provider_name||'';$('sfProvUrl').value=p.verify_url||'';
+ $('sfProvKey').value='';$('sfGuided').checked=!!p.guided_allowed;
+ $('sfRequire').checked=p.require_provider!==false;
+ $('sfExigir').checked=p.exigir_facial_saque!==false;
+ $('sfMsg').innerHTML=p.provider_configured?'<span class="ok">✅ Provedor configurado no servidor.</span>'
+  :'<span class="warn">⚠️ Provedor ainda não configurado: método fica aguardando, sem aprovar sozinho.</span>';
+ loadSfList();loadSfHist();
+}catch(e){$('sfMsg').innerHTML='<span class="err">⚠️ Falta ativar no servidor (SQL saque facial): '+esc(e.message)+'</span>'}}
+$('btnSfProv').onclick=async()=>{try{
+ const o=await rpc('lia_admin_facial_provider_set',{p_name:$('sfProvName').value.trim(),
+  p_url:$('sfProvUrl').value.trim(),p_key:$('sfProvKey').value.trim(),
+  p_guided:$('sfGuided').checked,p_require:$('sfRequire').checked,p_exigir:$('sfExigir').checked});
+ const p=Array.isArray(o)?o[0]:o;$('sfProvKey').value='';
+ $('sfMsg').innerHTML='<span class="ok">✅ Provedor salvo e conferido: '+(p.provider_configured?'configurado':'ainda sem chave/nome')+'.</span>';
+ loadSf();
+}catch(e){$('sfMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}};
+async function loadSfList(){try{
+ const rows=await rpc('lia_admin_saque_facial_list',{p_search:$('sfSearch').value.trim(),p_limit:30});
+ const list=Array.isArray(rows)?rows:[];
+ $('sfList').innerHTML=list.length?'<table><tr><th>Usuário</th><th>Facial</th><th>Método Pix</th><th>💎</th><th>Ações</th></tr>'+
+ list.map((u,i)=>`<tr><td>${esc(u.display_name)}<br><span class="mut">@${esc(u.username)} · Lia ID ${esc(u.lia_id)} · VIP ${esc(u.vip_level)}</span></td>
+ <td>${esc(u.facial_status)}${u.provider?' ('+esc(u.provider)+')':''}<br><span class="mut">2ª conta bloqueadas: ${esc(u.blocked_attempts)}</span></td>
+ <td>${esc(u.method_status)}<br><span class="mut">${esc(u.pix_name)} · ${esc(u.pix_key)}</span></td>
+ <td>${esc(u.diamonds)}</td>
+ <td><button class="sec" data-sf="aprovar_metodo" data-i="${i}">Aprovar método</button>
+ <button class="sec" data-sf="desvincular" data-i="${i}">Desvincular/trocar</button>
+ <button class="sec" data-sf="bloquear" data-i="${i}">Bloquear</button></td></tr>`).join('')+'</table>'
+ :'<p class="mut">Nenhum usuário encontrado.</p>';
+ document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=async()=>{const u=list[+b.dataset.i];try{
+  if(!confirm(b.textContent+' — '+u.display_name+'?'))return;
+  const o=await rpc('lia_admin_saque_facial_action',{p_user_id:u.user_id,p_action:b.dataset.sf,p_reason:'Admin web'});
+  const r=Array.isArray(o)?o[0]:o;
+  $('sfMsg').innerHTML='<span class="ok">✅ '+esc(u.display_name)+': facial '+esc(r.facial_status)+' · método '+esc(r.method_status)+'</span>';
+  loadSfList();loadSfHist();
+ }catch(e){$('sfMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}});
+}catch(e){$('sfMsg').innerHTML='<span class="err">❌ '+esc(e.message)+'</span>'}}
+$('btnSfSearch').onclick=loadSfList;
+async function loadSfHist(){try{
+ const rows=await rpc('lia_admin_saque_facial_historico',{p_limit:20});
+ const list=Array.isArray(rows)?rows:[];
+ $('sfHist').innerHTML=list.length?'<table><tr><th>Quando</th><th>Usuário</th><th>Ação</th></tr>'+
+ list.map(h=>`<tr><td>${esc(String(h.created_at).slice(0,16).replace('T',' '))}</td><td>${esc(h.display_name)} (${esc(h.lia_id)})</td><td>${esc(h.action)}</td></tr>`).join('')+'</table>'
+ :'<p class="mut">Sem histórico ainda.</p>';
+}catch(e){}}
+
 const SLUGS=['seja_vip_config','configuracoes_config','saldo_config','ranking_config','robos_ranking_config',
 'home_luxo_config','nav_icons_config','logo_config','badges_config','seals_config','lia_inspetora_config',
 'pix_config','layout_config','login_screen','games_config','for_you_config','demo_config','app_config'];
